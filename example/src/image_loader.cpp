@@ -89,45 +89,14 @@ void ImageLoader::loadImagesInDirectory(const QString& dirPath, BenchmarkResults
         return;
     }
 
-    debugPrint(QString("Starting to load %1 images...").arg(imageFiles.size()));    for (int i = 0; i < imageFiles.size(); ++i) {
-        printLoadingProgress(i + 1, imageFiles.size());
+    debugPrint(QString("Starting to load %1 images...").arg(imageFiles.size()));
 
+    for (int i = 0; i < imageFiles.size(); ++i) {
         ImageInfo info = loadImage(imageFiles[i]);
         results.addResult(info);
     }
 
     debugPrint("Loading completed.");
-}
-
-void ImageLoader::loadAllTestImages(const QString& baseTestDir, BenchmarkResults& results)
-{
-    QDir baseDir(baseTestDir);
-    if (!baseDir.exists()) {
-        qWarning() << "Test-Verzeichnis existiert nicht:" << baseTestDir;
-        return;
-    }
-
-    debugPrint(QString("Starting test run for all images in: %1").arg(baseTestDir), true);
-
-    QStringList compressionDirs = baseDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-
-    for (const QString& compressionDir : compressionDirs) {
-        QString compressionPath = baseDir.absoluteFilePath(compressionDir);
-        QDir compDir(compressionPath);
-
-        debugPrint(QString("\nProcessing compression type: %1").arg(compressionDir), true);
-
-        QStringList sizeDirs = compDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-
-        for (const QString& sizeDir : sizeDirs) {
-            QString sizePath = compDir.absoluteFilePath(sizeDir);
-            debugPrint(QString("  Processing size category: %1").arg(sizeDir));
-
-            loadImagesInDirectory(sizePath, results);
-        }
-    }
-
-    debugPrint("\nAll test images processed.", true);
 }
 
 void ImageLoader::extractCategoryInfo(const QString& filePath, QString& compressionType, QString& sizeCategory) const
@@ -141,7 +110,7 @@ void ImageLoader::extractCategoryInfo(const QString& filePath, QString& compress
     pathDir.cdUp();
     compressionType = pathDir.dirName();
 
-    debugPrint(QString("    Categorized as: %1/%2").arg(compressionType).arg(sizeCategory));
+    //debugPrint(QString("    Categorized as: %1/%2").arg(compressionType).arg(sizeCategory));
 }
 
 void ImageLoader::debugPrint(const QString& message, bool force) const
@@ -150,21 +119,5 @@ void ImageLoader::debugPrint(const QString& message, bool force) const
         QTextStream out(stdout);
         out << message << "\n";
         out.flush();
-    }
-}
-
-void ImageLoader::printLoadingProgress(int current, int total) const
-{
-    if (current % 10 == 0 || current == total) {  // Every 10 images or at the end
-        QTextStream out(stdout);
-        out << QString("\rProgress: %1/%2 (%3%)")
-               .arg(current)
-               .arg(total)
-               .arg(current * 100 / total);
-        out.flush();
-
-        if (current == total) {
-            out << "\n";
-        }
     }
 }

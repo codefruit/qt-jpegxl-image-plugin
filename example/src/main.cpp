@@ -6,69 +6,87 @@
 #include <QCommandLineParser>
 #include <QCommandLineOption>
 #include <QElapsedTimer>
+#include <QStandardPaths>
+#include <QDirIterator>
+#include <QFileInfo>
 
 #include "image_loader.h"
 #include "benchmark_results.h"
 
-void printSystemInfo()
+void clearDiskCache()
 {
+    // Clear the disk cache directory
+    QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    cacheDir += "/qt-jpegxl-image-plugin";
+
+    QDir cacheDirObj(cacheDir);
+    if (cacheDirObj.exists()) {
+        qDebug() << "Clearing disk cache at:" << cacheDir;
+        cacheDirObj.removeRecursively();
+    }
+}
+
+void debugCacheSize()
+{
+    QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    cacheDir += "/qt-jpegxl-image-plugin";
+
+    QDir cacheDirObj(cacheDir);
+    if (!cacheDirObj.exists()) {
+        return;
+    }
+
+    QDirIterator it(cacheDir, QDirIterator::Subdirectories);
+    int fileCount = 0;
+    qint64 totalSize = 0;
+
+    while (it.hasNext()) {
+        it.next();
+        QFileInfo info(it.filePath());
+        if (info.isFile()) {
+            fileCount++;
+            totalSize += info.size();
+        }
+    }
+
     QTextStream out(stdout);
-    out << "SYSTEM INFORMATION:\n";
-    out << QString("Qt Version: %1\n").arg(QT_VERSION_STR);
-    out << QString("Working Directory: %1\n").arg(QDir::currentPath());
-
-    // Check available image formats
-    QStringList supportedFormats;
-    auto formats = QImageReader::supportedImageFormats();
-    for (const auto& format : formats) {
-        supportedFormats << QString::fromLatin1(format);
-    }
-    out << QString("Supported Image Formats: %1\n").arg(supportedFormats.join(", "));
-
-    bool jxlSupported = supportedFormats.contains("jxl", Qt::CaseInsensitive);
-    out << QString("JPEG XL Support: %1\n").arg(jxlSupported ? "✓ YES" : "✗ NO");
-
-    if (!jxlSupported) {
-        out << "\nWARNING: JPEG XL format is not supported!\n";
-        out << "Make sure the plugin is correctly installed.\n";
-    }
+    out << "\n=== CACHE STATISTICS ===\n";
+    out << QString("Cache Directory: %1\n").arg(cacheDir);
+    out << QString("Total cached files: %1\n").arg(fileCount);
+    out << QString("Total cache size: %1 MB\n").arg(totalSize / 1024.0 / 1024.0);
     out << "\n";
 }
 
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    app.setApplicationName("Qt JPEG XL Plugin Example");
+    app.setApplicationName("Qt JPEG XL Plugin Cache Test");
 
     // Command line options
     QCommandLineParser parser;
-    parser.setApplicationDescription("Example for Qt JPEG XL Plugin");
+    parser.setApplicationDescription("Cache Test for Qt JPEG XL Plugin");
     parser.addHelpOption();
 
     QCommandLineOption testDirOption(QStringList() << "t" << "test-dir",
                                      "Path to test directory with JXL images",
                                      "directory",
-                                     "./test");
+                                     "./test/max_compression/");
     parser.addOption(testDirOption);
 
     QCommandLineOption debugOption(QStringList() << "d" << "debug",
-                                   "Enable detailed debug output");
+                                     "Enable debug output");
     parser.addOption(debugOption);
 
-    QCommandLineOption quietOption(QStringList() << "q" << "quiet",
-                                   "Minimal output (summary only)");
-    parser.addOption(quietOption);
+    QCommandLineOption clearCacheOption(QStringList() << "c" << "clear-cache",
+                                         "Clear the disk cache");
+    parser.addOption(clearCacheOption);
 
     parser.process(app);
 
     // Parse options
     QString testDir = parser.value(testDirOption);
     bool debugOutput = parser.isSet(debugOption);
-    bool quietMode = parser.isSet(quietOption);
-
-    if (!quietMode) {
-        printSystemInfo();
-    }
+    bool clearCache = parser.isSet(clearCacheOption);
 
     // Check if test directory exists
     QDir testDirectory(testDir);
@@ -77,41 +95,48 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (!quietMode) {
-        QTextStream out(stdout);
-        out << QString("Starting performance test...\n");
-        out << QString("Test directory: %1\n").arg(testDirectory.absolutePath());
-        out << QString("Debug mode: %1\n").arg(debugOutput ? "ON" : "OFF");
-        out << "\n";
+    QTextStream out(stdout);
+    out << "Qt JPEG XL Plugin Cache Test\n";
+    out << QString("Test directory: %1\n").arg(testDirectory.absolutePath());
+
+    if (clearCache) {
+        out << "Clearing disk cache as requested...\n";
+        clearDiskCache();
     }
+
+    out.flush();
 
     // Initialize image loader
     ImageLoader loader;
-    loader.setDebugOutput(debugOutput && !quietMode);
+    loader.setDebugOutput(debugOutput);
 
     // Collect benchmark results
     BenchmarkResults results;
 
-    QElapsedTimer totalTimer;
-    totalTimer.start();
+    QElapsedTimer testTimer;
+    testTimer.start();
 
-    // Load all test images
-    loader.loadAllTestImages(testDirectory.absolutePath(), results);
+    // Load images in this compression directory
+    QStringList sizeDirs = testDirectory.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
 
-    qint64 totalTestTime = totalTimer.elapsed();
+    for (const QString& sizeDir : sizeDirs) {
+        QString sizePath = testDirectory.absoluteFilePath(sizeDir);
+        //out << QString("Processing size category: %1\n").arg(sizeDir);
 
-    if (!quietMode) {
-        QTextStream out(stdout);
-        out << QString("\n\nTest completed in %1 ms\n").arg(totalTestTime);
+        loader.loadImagesInDirectory(sizePath, results);
     }
+
+    qint64 testTime = testTimer.elapsed();
+
+    out << QString("Test completed in %1 ms\n").arg(testTime);
+    out.flush();
 
     // Print results
     results.printSummary();
+    results.printCategoryStatistics();
 
-    if (!quietMode) {
-        results.printCategoryStatistics();
-        results.printDetailedResults();
-    }
+    // Final cache debug
+    debugCacheSize();
 
     return 0;
 }

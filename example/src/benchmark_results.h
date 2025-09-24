@@ -29,15 +29,12 @@ public:
 
     void addResult(const ImageInfo &info);
     void printSummary() const;
-    void printDetailedResults() const;
     void printCategoryStatistics() const;
 
     const QVector<ImageInfo> &getAllResults() const { return m_results; }
-    QVector<ImageInfo> getResultsByCompression(const QString &compressionType) const;
     QVector<ImageInfo> getResultsBySize(const QString &sizeCategory) const;
 
     double getAverageLoadTime() const;
-    double getAverageLoadTimeByCompression(const QString &compressionType) const;
     double getAverageLoadTimeBySize(const QString &sizeCategory) const;
 
     int getTotalImagesCount() const { return m_results.size(); }
@@ -45,12 +42,7 @@ public:
     int getFailedLoadsCount() const;
 
 private:
-    void printCategoryHeader(const QString &title) const;
     QString formatTime(qint64 nanoseconds) const;
-    QString formatFileSize(qint64 bytes) const;
-    void calculateStatistics(const QVector<ImageInfo> &results,
-                             double &avgTime, double &minTime, double &maxTime,
-                             qint64 &totalSize) const;
 
 private:
     QVector<ImageInfo> m_results;

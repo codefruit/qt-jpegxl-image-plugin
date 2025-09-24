@@ -5,9 +5,11 @@
 
 #include <QThread>
 #include <QtGlobal>
+#include <QFile>
 
 #include "qjpegxlhandler_p.h"
 #include "util_p.h"
+#include "cache.h"
 
 #include <jxl/encode.h>
 #include <jxl/thread_parallel_runner.h>
@@ -812,21 +814,67 @@ bool QJpegXLHandler::decode_one_frame()
 
 bool QJpegXLHandler::read(QImage *image)
 {
+    if (!image) {
+        return false;
+    }
+
+    // Try cache first if enabled and we have a file path
+    QString filePath = getFilePath();
+    if (!filePath.isEmpty() && Cache::instance().isEnabled()) {
+        // Determine requested size from ScaledSize option or use actual size
+        QSize requestedSize;
+        QVariant scaledSizeVariant = option(ScaledSize);
+        if (scaledSizeVariant.isValid()) {
+            requestedSize = scaledSizeVariant.toSize();
+        } else if (ensureParsed()) {
+            requestedSize = QSize(m_basicinfo.xsize, m_basicinfo.ysize);
+        }
+
+        // Try to load from cache
+        QImage cachedImage = Cache::instance().load(filePath, requestedSize);
+        if (!cachedImage.isNull()) {
+            *image = cachedImage;
+            // Still need to advance to next image for multi-frame support
+            if (m_currentimage_index == m_previousimage_index) {
+                jumpToNextImage();
+            }
+            return true;
+        }
+    }
+
+    // Cache miss or cache disabled - proceed with normal decoding
     if (!ensureALLCounted()) {
         return false;
     }
 
+    QImage decodedImage;
     if (m_currentimage_index == m_previousimage_index) {
-        *image = m_current_image;
-        return jumpToNextImage();
+        decodedImage = m_current_image;
+        jumpToNextImage();
+    } else {
+        if (decode_one_frame()) {
+            decodedImage = m_current_image;
+        } else {
+            return false;
+        }
     }
 
-    if (decode_one_frame()) {
-        *image = m_current_image;
-        return true;
-    } else {
-        return false;
+    // Apply scaling if requested
+    QVariant scaledSizeVariant = option(ScaledSize);
+    if (scaledSizeVariant.isValid()) {
+        QSize scaledSize = scaledSizeVariant.toSize();
+        if (scaledSize.isValid() && scaledSize != decodedImage.size()) {
+            decodedImage = decodedImage.scaled(scaledSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        }
     }
+
+    // Store in cache if enabled and we have a file path
+    if (!filePath.isEmpty() && Cache::instance().isEnabled()) {
+        Cache::instance().store(filePath, decodedImage.size(), decodedImage);
+    }
+
+    *image = decodedImage;
+    return true;
 }
 
 bool QJpegXLHandler::write(const QImage &image)
@@ -1614,7 +1662,7 @@ void QJpegXLHandler::setOption(ImageOption option, const QVariant &value)
 
 bool QJpegXLHandler::supportsOption(ImageOption option) const
 {
-    return option == Quality || option == Size || option == Animation;
+    return option == Quality || option == Size || option == Animation || option == ScaledSize;
 }
 
 int QJpegXLHandler::imageCount() const
@@ -1795,4 +1843,21 @@ bool QJpegXLHandler::rewind()
     }
 
     return true;
+}
+
+QString QJpegXLHandler::getFilePath() const
+{
+    QIODevice *dev = device();
+    if (!dev) {
+        return QString();
+    }
+
+    // Check if device is a QFile
+    QFile *file = qobject_cast<QFile*>(dev);
+    if (file) {
+        return file->fileName();
+    }
+
+    // For other device types (memory, network, etc.), we cannot cache by file path
+    return QString();
 }

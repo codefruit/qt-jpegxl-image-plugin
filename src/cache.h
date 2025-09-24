@@ -15,8 +15,8 @@
  *
  * Provides RAM and disk-based caching of decoded images with LRU eviction.
  * Cache is controlled by environment variables:
- * - QT_IMAGEFORMAT_JXL_CACHE_ENABLE=1 - enables cache (default: disabled)
- * - QT_IMAGEFORMAT_JXL_DEBUG_ENABLE=1 - enables debug logging (default: disabled)
+ * - QT_IMAGEFORMAT_JXL_CACHE_ENABLE - enables cache (default: disabled)
+ * - QT_IMAGEFORMAT_JXL_DEBUG_ENABLE - enables debug logging (default: disabled)
  * - QT_IMAGEFORMAT_JXL_CACHE_RAM_LIMIT_MB - max RAM usage (default: 128MB)
  * - QT_IMAGEFORMAT_JXL_CACHE_DISK_THRESHOLD_KB - min size for disk caching (default: 512KB)
  * - QT_IMAGEFORMAT_JXL_CACHE_PATH - custom cache directory

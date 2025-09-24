@@ -43,6 +43,9 @@ private:
     bool decode_one_frame();
     bool rewind();
 
+    // Cache helper method
+    QString getFilePath() const;
+
     enum ParseJpegXLState {
         ParseJpegXLError = -1,
         ParseJpegXLNotParsed = 0,

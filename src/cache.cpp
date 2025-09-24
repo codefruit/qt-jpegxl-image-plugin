@@ -31,6 +31,11 @@ Cache::Cache()
         const qint64 costLimitKB = m_ramLimitBytes / 1024;
         m_ramCache.setMaxCost(costLimitKB);
 
+        // Enable Qt logging category if debug is enabled
+        if (m_debugLogging) {
+            QLoggingCategory::setFilterRules("qt.imageformat.jxl.cache.debug=true");
+        }
+
         ensureCacheDirectory();
         if (m_debugLogging) {
             qCDebug(cacheLog) << "JPEG XL Cache initialized";
@@ -246,6 +251,7 @@ void Cache::clear()
 {
     QMutexLocker locker(&m_mutex);
 
+    /*
     // Clear disk cache files
     if (m_diskThresholdBytes > 0 && !m_cacheDirectory.isEmpty()) {
         QDir cacheDir(m_cacheDirectory);
@@ -255,6 +261,7 @@ void Cache::clear()
             QFile::remove(file.absoluteFilePath());
         }
     }
+    */
 
     // Clear RAM cache - QCache handles cleanup automatically
     m_ramCache.clear();

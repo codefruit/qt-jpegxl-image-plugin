@@ -5,3 +5,5 @@ Makefile
 lib/
 mkspecs/
 plugins/
+build/
+example/build/

@@ -4,8 +4,8 @@ DEFINES += JXL_STATIC_DEFINE JXL_THREADS_STATIC_DEFINE
 
 INCLUDEPATH += ../libjxl/lib/include ../libjxl/build/lib/include
 
-HEADERS = ../src/qjpegxlhandler_p.h ../src/util_p.h
-SOURCES = ../src/qjpegxlhandler.cpp
+HEADERS = ../src/qjpegxlhandler_p.h ../src/util_p.h ../src/cache.h
+SOURCES = ../src/qjpegxlhandler.cpp ../src/cache.cpp
 OTHER_FILES = ../src/jpegxl.json
 
 SOURCES += ../src/main.cpp

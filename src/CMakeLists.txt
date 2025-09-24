@@ -19,7 +19,7 @@ endfunction()
 ##################################
 
 if (LibJXL_FOUND AND LibJXLThreads_FOUND)
-    kimageformats_add_plugin("libqjpegxl${QT_MAJOR_VERSION}" SOURCES "main.cpp" "qjpegxlhandler.cpp")
+    kimageformats_add_plugin("libqjpegxl${QT_MAJOR_VERSION}" SOURCES "main.cpp" "qjpegxlhandler.cpp" "cache.cpp")
     target_link_libraries("libqjpegxl${QT_MAJOR_VERSION}" PkgConfig::LibJXL PkgConfig::LibJXLThreads)
     if(LibJXL_VERSION VERSION_GREATER_EQUAL "0.9.0")
         if(LibJXLCMS_FOUND)

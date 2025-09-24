@@ -1,7 +1,7 @@
 TARGET = qjpegxl6
 
-HEADERS = src/qjpegxlhandler_p.h src/util_p.h
-SOURCES = src/qjpegxlhandler.cpp
+HEADERS = src/qjpegxlhandler_p.h src/util_p.h src/cache.h
+SOURCES = src/qjpegxlhandler.cpp src/cache.cpp
 OTHER_FILES = src/jpegxl.json
 
 SOURCES += src/main.cpp
